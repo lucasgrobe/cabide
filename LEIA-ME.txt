@@ -1,0 +1,10 @@
+CABIDE - como instalar no iPhone
+1. Extraia o ZIP no computador.
+2. Em github.com, crie um repositório público (ex.: cabide).
+3. "Add file" > "Upload files": envie TODOS os arquivos, inclusive a pasta "fontes",
+   e clique em "Commit changes".
+4. "Settings" > "Pages": Deploy from a branch > main > / (root) > Save.
+5. Aguarde alguns minutos e abra o endereço no Safari do iPhone.
+6. Compartilhar > "Adicionar à Tela de Início". Use sempre pelo ícone instalado.
+7. O app vem com 10 peças de teste. Para tirá-las: Peças > "Remover peças de teste".
+Faça uma cópia de segurança de vez em quando (Registro > Salvar cópia).

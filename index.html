@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cabide">
+<meta name="theme-color" content="#ffffff">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Cabide</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header>
+  <h1>CABIDE</h1><span class="sub">Guarda-roupa giratório</span><span id="resumo"></span>
+  <div class="ferramentas"><button id="abreHist" class="so-largo">Registro</button><button id="abrePecas" class="so-largo">Peças</button><button id="adicionar">+ Adicionar roupas</button><button id="lavar">Roupa lavada (0)</button><button id="som" aria-pressed="true">Som ligado</button></div>
+  <div class="social">
+    <button id="comentar" aria-label="Comentar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 1-4.3 15.8L3.5 20.5l1.2-4.2A8.5 8.5 0 0 1 12 3.5z"/></svg></button>
+    <button id="partilhar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v8h14v-8"/></svg>Compartilhar</button>
+  </div>
+</header>
+<main>
+  <section id="look">
+    <div class="peca-look"><div class="roda" id="cima" tabindex="0" role="group" aria-label="Partes de cima: arraste para girar"></div></div>
+    <div class="peca-look"><div class="roda" id="baixo" tabindex="0" role="group" aria-label="Partes de baixo: arraste para girar"></div></div>
+    <div id="placa">
+      <button id="surpresa"><span>Outfit surpresa</span><small>Espaço</small></button>
+      <div class="resumo-look"><strong id="codigos"></strong><p id="leitura"></p></div>
+      <div class="acoes"><button id="ver3d">3D</button><button id="usar" class="principal">Usar hoje</button></div>
+      <div class="itens">
+        <div class="item"><p id="nome-cima"></p><button class="travar" data-t="cima" aria-pressed="false">Travar</button><button class="sujar" data-t="cima">Marcar suja</button></div>
+        <div class="item"><p id="nome-baixo"></p><button class="travar" data-t="baixo" aria-pressed="false">Travar</button><button class="sujar" data-t="baixo">Marcar suja</button></div>
+        <div id="nota" hidden><textarea id="texto" rows="2" maxlength="200" placeholder="Comentário sobre este look" aria-label="Comentário sobre este look"></textarea><button id="guardar">Salvar</button></div>
+      </div>
+    </div>
+  </section>
+  <section id="pecas" hidden>
+    <button class="fecha so-largo" aria-label="Fechar">×</button>
+    <p class="sobre">Peças</p>
+    <input id="busca" type="search" placeholder="Buscar peça ou código" aria-label="Buscar">
+    <div id="filtros"></div>
+    <ul id="lista"></ul>
+    <details id="caixa"><summary>+ Adicionar peça</summary>
+      <form id="nova">
+        <label>Fotos<input type="file" id="foto" accept="image/*" multiple required></label>
+        <div id="previa" hidden><img id="previaImg" alt="Prévia"><p id="fila"></p>
+          <label class="marca"><input type="checkbox" id="recorte" checked> Recortar o fundo</label>
+          <label>Quanto recortar<input type="range" id="tolerancia" min="10" max="100" value="42"></label></div>
+        <label>Tipo<select id="tipo"></select></label>
+        <label>Nome<input id="nome" maxlength="40" placeholder="Ex.: jeans escuro"></label>
+        <label>Código<input id="codigo" maxlength="8" autocomplete="off"></label>
+        <button class="principal">Adicionar</button>
+      </form>
+    </details>
+    <button id="tiraTeste" class="texto">Remover peças de teste</button>
+    <button id="voltaTeste" class="texto">Restaurar peças de teste</button>
+  </section>
+  <section id="hist" hidden>
+    <button class="fecha so-largo" aria-label="Fechar">×</button>
+    <p class="sobre">Registro</p>
+    <div id="numeros"></div>
+    <h2>Mapa de cores</h2>
+    <p id="mapaTotal"></p>
+    <div id="mapa"></div>
+    <p>Linhas são partes de cima, colunas são de baixo. Cada quadrado mostra as duas cores juntas; toque para levar o look aos cabides.</p>
+    <p class="legenda"><i class="l1"></i>usado <i class="l2"></i>hoje <i class="l3"></i>nos cabides</p>
+    <h2>Últimos 7 dias</h2>
+    <ul id="dias"></ul>
+    <h2>Cópia de segurança</h2>
+    <p>As peças ficam só neste aparelho. Salve uma cópia de vez em quando.</p>
+    <div class="acoes"><button id="salvar">Salvar cópia</button><label class="botao">Restaurar<input type="file" id="restaurar" accept=".json,application/json" hidden></label></div>
+  </section>
+</main>
+<div id="palco" hidden role="dialog" aria-label="Look em 3D"><p id="palcoInfo"></p><div id="cena"><div id="boneco"></div></div><p>Arraste para girar</p>
+  <div class="acoes"><button id="sujarDois">Sujar as duas</button><button id="fechar" class="principal">Pronto</button></div></div>
+<p id="aviso" role="status"></p>
+<nav><button data-s="look" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a2.5 2.5 0 1 1 2-4M12 8v2L3 17h18l-9-7"/></svg>Looks</button><button data-s="pecas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>Peças</button><button data-s="hist"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l4 2"/></svg>Registro</button></nav>
+<script src="exemplos.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
