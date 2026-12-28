@@ -190,3 +190,5 @@ button:hover:not(:disabled){border-color:var(--tinta)}
 @media (max-width:820px){#surpresa{font-size:clamp(16px,5.2vw,21px);overflow:hidden;padding:0 8px}}
 .conselho{text-transform:none;letter-spacing:0;font-weight:400;line-height:1.5;border-left:3px solid var(--cor);padding:6px 10px;background:#fff}.conselho b{color:var(--tinta)}
 @media (max-width:820px){#surpresa{white-space:nowrap;overflow:hidden;padding:0 6px}#surpresa span{display:block;line-height:1}}
+/* iPhone instalado: afasta o cabeçalho do desfoque da borda superior */
+@media (display-mode:standalone) and (pointer:coarse) and (max-width:700px){header{padding-top:24px}}
