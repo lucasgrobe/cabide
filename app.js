@@ -149,6 +149,19 @@ function recortar(g, w, h, tolerancia = 42) {
     for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w])
       if (j >= 0 && j < w * h && !visto[j] && igual(j)) { visto[j] = 1; fila.push(j); }
   }
+  /* fica só a maior parte contínua: some com sobras soltas do fundo */
+  const rot = new Int32Array(w * h), tam = [0]; let maior = 0;
+  for (let i = 0; i < w * h; i++) {
+    if (!d[i * 4 + 3] || rot[i]) continue;
+    const id = tam.length, pilha = [i]; rot[i] = id; let n = 0;
+    while (pilha.length) {
+      const k = pilha.pop(), x = k % w; n++;
+      for (const j of [x > 0 ? k - 1 : -1, x < w - 1 ? k + 1 : -1, k - w, k + w])
+        if (j >= 0 && j < w * h && d[j * 4 + 3] && !rot[j]) { rot[j] = id; pilha.push(j); }
+    }
+    tam.push(n); if (n > tam[maior] || !maior) maior = id;
+  }
+  for (let i = 0; i < w * h; i++) if (rot[i] && rot[i] !== maior) d[i * 4 + 3] = 0;
   let sobra = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) sobra++;
   if (sobra < w * h * .05) return false;
   g.putImageData(img, 0, 0); return true;
@@ -174,14 +187,78 @@ for (const [parte, tipos] of Object.entries(TIPOS))
 
 let fila = [], fotoPronta = null, codigoDigitado = false, pedidoFoto = 0;
 const sugerir = () => { if (!codigoDigitado) $("#codigo").value = proximoCodigo($("#tipo").value.split(":")[1]); };
+
+/* editor da foto: original guarda a foto inteira, mascara guarda o que fica visível */
+const ED = { original: null, mascara: null, modo: "enquadrar", hist: [], toque: null, ret: null };
+const editor = $("#editor"), ctxEd = editor.getContext("2d");
+function pintarEditor() {
+  const w = editor.width, h = editor.height, tmp = el("canvas", { width: w, height: h }), t = tmp.getContext("2d");
+  t.drawImage(ED.original, 0, 0); t.globalCompositeOperation = "destination-in"; t.drawImage(ED.mascara, 0, 0);
+  ctxEd.clearRect(0, 0, w, h);
+  if (ED.modo === "restaurar") { ctxEd.globalAlpha = .25; ctxEd.drawImage(ED.original, 0, 0); ctxEd.globalAlpha = 1; }
+  ctxEd.drawImage(tmp, 0, 0);
+  if (ED.ret) { const r = ED.ret; ctxEd.save(); ctxEd.fillStyle = "rgba(16,17,19,.45)"; ctxEd.beginPath(); ctxEd.rect(0, 0, w, h); ctxEd.rect(r.x, r.y, r.w, r.h); ctxEd.fill("evenodd");
+    ctxEd.strokeStyle = "#d3261d"; ctxEd.lineWidth = Math.max(2, w / 200); ctxEd.strokeRect(r.x, r.y, r.w, r.h); ctxEd.restore(); }
+}
+function guardarPasso() { const c = el("canvas", { width: editor.width, height: editor.height }); c.getContext("2d").drawImage(ED.mascara, 0, 0); ED.hist.push(c); if (ED.hist.length > 20) ED.hist.shift(); }
+function exportar() {
+  const w = editor.width, h = editor.height, c = el("canvas", { width: w, height: h }), g = c.getContext("2d");
+  g.drawImage(ED.original, 0, 0); g.globalCompositeOperation = "destination-in"; g.drawImage(ED.mascara, 0, 0);
+  const d = g.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 8) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  if (x1 < 0) return null;
+  const f = el("canvas", { width: x1 - x0 + 1, height: y1 - y0 + 1 }); f.getContext("2d").drawImage(c, -x0, -y0);
+  return f.toDataURL("image/png");
+}
+function pontoNo(e) { const r = editor.getBoundingClientRect(); return { x: (e.clientX - r.left) * editor.width / r.width, y: (e.clientY - r.top) * editor.height / r.height }; }
+function pincel(p) {
+  const g = ED.mascara.getContext("2d"), raio = +$("#pincel").value * editor.width / editor.getBoundingClientRect().width / 2;
+  g.globalCompositeOperation = ED.modo === "apagar" ? "destination-out" : "source-over"; g.fillStyle = "#000"; g.strokeStyle = "#000";
+  g.lineWidth = raio * 2; g.lineCap = "round";
+  g.beginPath(); g.moveTo(ED.toque.x, ED.toque.y); g.lineTo(p.x, p.y); g.stroke();
+  ED.toque = p; pintarEditor();
+}
+editor.addEventListener("pointerdown", e => {
+  if (!ED.original) return; e.preventDefault(); editor.setPointerCapture(e.pointerId);
+  const p = pontoNo(e); guardarPasso(); ED.toque = p;
+  if (ED.modo === "enquadrar") ED.ret = { x0: p.x, y0: p.y, x: p.x, y: p.y, w: 0, h: 0 }; else pincel(p);
+});
+editor.addEventListener("pointermove", e => {
+  if (!ED.toque) return; const p = pontoNo(e);
+  if (ED.modo === "enquadrar") { const r = ED.ret; r.x = Math.min(r.x0, p.x); r.y = Math.min(r.y0, p.y); r.w = Math.abs(p.x - r.x0); r.h = Math.abs(p.y - r.y0); pintarEditor(); }
+  else pincel(p);
+});
+const soltarEditor = () => {
+  if (!ED.toque) return; ED.toque = null;
+  if (ED.modo === "enquadrar" && ED.ret) {
+    const r = ED.ret; ED.ret = null;
+    if (r.w > 10 && r.h > 10) { const g = ED.mascara.getContext("2d"), m = el("canvas", { width: editor.width, height: editor.height }), mg = m.getContext("2d");
+      mg.drawImage(ED.mascara, r.x, r.y, r.w, r.h, r.x, r.y, r.w, r.h); g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, editor.width, editor.height); g.drawImage(m, 0, 0); }
+    else ED.hist.pop();
+  }
+  pintarEditor(); fotoPronta = true;
+};
+editor.addEventListener("pointerup", soltarEditor); editor.addEventListener("pointercancel", soltarEditor);
+document.querySelectorAll("#ferramentasFoto [data-modo]").forEach(b => b.onclick = () => {
+  ED.modo = b.dataset.modo; document.querySelectorAll("#ferramentasFoto [data-modo]").forEach(o => o.setAttribute("aria-pressed", o === b)); pintarEditor();
+});
+$("#desfazer").onclick = () => { const c = ED.hist.pop(); if (!c) return; const g = ED.mascara.getContext("2d"); g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, editor.width, editor.height); g.drawImage(c, 0, 0); pintarEditor(); };
+
+function carregarImagem(src) { return new Promise((ok, erro) => { const i = new Image(); i.onload = () => ok(i); i.onerror = erro; i.src = src; }); }
 async function previa() {
   const n = ++pedidoFoto; fotoPronta = null;
   $("#previa").hidden = !fila.length;
   if (!fila.length) return;
   try {
-    const foto = await reduzir(fila[0], $("#recorte").checked, +$("#tolerancia").value);
+    const arq = fila[0], url = URL.createObjectURL(arq), img = await carregarImagem(url); URL.revokeObjectURL(url);
     if (n !== pedidoFoto) return;
-    fotoPronta = foto; $("#previaImg").src = foto; $("#fila").textContent = fila.length > 1 ? fila.length - 1 + " foto(s) na fila" : ""; sugerir();
+    const f = Math.min(1, 900 / Math.max(img.width, img.height)), w = Math.round(img.width * f), h = Math.round(img.height * f);
+    const orig = el("canvas", { width: w, height: h }); orig.getContext("2d").drawImage(img, 0, 0, w, h);
+    const corte = el("canvas", { width: w, height: h }), g = corte.getContext("2d", { willReadFrequently: true }); g.drawImage(orig, 0, 0);
+    if (!($("#recorte").checked && recortar(g, w, h, +$("#tolerancia").value))) { g.fillStyle = "#000"; g.globalCompositeOperation = "source-in"; g.fillRect(0, 0, w, h); g.globalCompositeOperation = "source-over"; }
+    ED.original = orig; ED.mascara = corte; ED.hist = []; editor.width = w; editor.height = h;
+    pintarEditor(); fotoPronta = true;
+    $("#fila").textContent = fila.length > 1 ? fila.length - 1 + " foto(s) na fila" : ""; sugerir();
   } catch (e) { if (n !== pedidoFoto) return; avisar("Não foi possível ler essa foto."); fila.shift(); previa(); }
 }
 $("#foto").onchange = e => { fila = [...e.target.files]; codigoDigitado = false; previa(); };
@@ -192,7 +269,8 @@ $("#nova").onsubmit = e => {
   e.preventDefault();
   if (!fotoPronta) return avisar("Aguarde a prévia da foto.");
   const [parte, sigla] = $("#tipo").value.split(":");
-  const x = { id: Date.now().toString(36), parte, codigo: $("#codigo").value.trim().toUpperCase() || proximoCodigo(sigla), nome: $("#nome").value.trim() || TIPOS[parte][sigla], foto: fotoPronta, suja: false };
+  const x = { id: Date.now().toString(36), parte, codigo: $("#codigo").value.trim().toUpperCase() || proximoCodigo(sigla), nome: $("#nome").value.trim() || TIPOS[parte][sigla], foto: exportar(), suja: false };
+  if (!x.foto) return avisar("A peça ficou vazia. Use Desfazer ou Restaurar.");
   pecas.push(x); gravar(); desenhar(); avisar(x.codigo + " adicionada");
   fila.shift(); $("#nome").value = ""; codigoDigitado = false; $("#codigo").value = "";
   if (!fila.length) $("#foto").value = "";
@@ -402,6 +480,15 @@ $("#abrePecas").onclick = () => gaveta("pecas");
 document.querySelectorAll(".fecha").forEach(b => b.onclick = () => { $('nav [data-s="look"]').click(); marcaGavetas(); });
 addEventListener("keydown", e => { if (e.key === "Escape" && $("#palco").hidden) { $('nav [data-s="look"]').click(); marcaGavetas(); } });
 $("#adicionar").addEventListener("click", marcaGavetas);
+
+/* o texto do botão principal diminui até caber, qualquer que seja a fonte do aparelho */
+function ajustarSurpresa() {
+  const b = $("#surpresa"), t = b.querySelector("span"); t.style.fontSize = "";
+  let tam = parseFloat(getComputedStyle(t).fontSize);
+  while (tam > 10 && t.scrollWidth > b.clientWidth - 12) { tam -= 1; t.style.fontSize = tam + "px"; }
+}
+new ResizeObserver(ajustarSurpresa).observe($("#surpresa"));
+document.fonts?.ready.then(ajustarSurpresa);
 
 const desenharBase = desenhar;
 desenhar = () => { desenharBase(); registro(); mapa(); ler(); };

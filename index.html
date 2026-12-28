@@ -43,8 +43,14 @@
     <ul id="lista"></ul>
     <details id="caixa"><summary>+ Adicionar peça</summary>
       <form id="nova">
+        <p class="conselho"><b>Para um bom recorte:</b> estenda a peça sobre um piso, cama ou parede lisa, de cor bem diferente da roupa, e fotografe de cima, sem mão nem cabide na foto. Um PNG já recortado entra como está.</p>
         <label>Fotos<input type="file" id="foto" accept="image/*" multiple required></label>
-        <div id="previa" hidden><img id="previaImg" alt="Prévia"><p id="fila"></p>
+        <div id="previa" hidden>
+          <div id="ferramentasFoto" role="group" aria-label="Ajustar a foto"><button type="button" data-modo="enquadrar" aria-pressed="true">Enquadrar</button><button type="button" data-modo="apagar" aria-pressed="false">Apagar</button><button type="button" data-modo="restaurar" aria-pressed="false">Restaurar</button><button type="button" id="desfazer">Desfazer</button></div>
+          <canvas id="editor" aria-label="Prévia da peça: arraste para ajustar"></canvas>
+          <p id="dica">Enquadrar: arraste um retângulo em volta da peça. Apagar: passe o dedo sobre mão, cabide ou fundo.</p>
+          <label>Tamanho do pincel<input type="range" id="pincel" min="6" max="60" value="22"></label>
+          <p id="fila"></p>
           <label class="marca"><input type="checkbox" id="recorte" checked> Recortar o fundo</label>
           <label>Quanto recortar<input type="range" id="tolerancia" min="10" max="100" value="42"></label></div>
         <label>Tipo<select id="tipo"></select></label>
